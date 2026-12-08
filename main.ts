@@ -16,17 +16,28 @@
 //
 // Run it:  MAKEFUN_OUTPUT_DIR=out node main.ts   (writes out/entry.txt)
 // In the grader's sandbox the output directory is /output by default.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+// This bounty's gate: the entry must be 1-240 characters. Keep the limit in
+// one named place so a different bounty gate only needs one change.
+const MAX_CHARS = 240;
 
 const SENTENCE =
   "Mint a small dated badge for every daily check-in and display the growing streak on the profile, so each visit leaves a collectible behind, a missed day breaks the run, and the next badge is always one check-in away.";
 
-// The gate only accepts 1 to 240 characters, so refuse to write anything else.
-if ([...SENTENCE].length < 1 || [...SENTENCE].length > 240) {
-  throw new Error(`sentence is ${[...SENTENCE].length} characters, not 1-240`);
+// The gate only accepts 1 to MAX_CHARS characters, so refuse to write anything else.
+if ([...SENTENCE].length < 1 || [...SENTENCE].length > MAX_CHARS) {
+  throw new Error(`sentence is ${[...SENTENCE].length} characters, not 1-${MAX_CHARS}`);
 }
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), SENTENCE, "utf8");
+const entryPath = join(outDir, "entry.txt");
+writeFileSync(entryPath, SENTENCE, "utf8");
+
+// Read the file back: a truncated or failed write must fail loudly here
+// instead of silently handing the grader a bad entry.
+if (readFileSync(entryPath, "utf8") !== SENTENCE) {
+  throw new Error("entry.txt does not match the sentence after writing");
+}
